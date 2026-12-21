@@ -1,185 +1,205 @@
+
 # PlaywrightCucumber
 
-## Enterprise Playwright + Cucumber + TypeScript Framework
+### Enterprise BDD Automation Framework
 
-A reusable, scalable, configuration-driven automation framework
-for enterprise UI and API testing.
+<p align="center">
+  <img src="https://img.shields.io/badge/Playwright-Automation-2EAD33?logo=playwright" />
+  <img src="https://img.shields.io/badge/TypeScript-Strict-blue?logo=typescript" />
+  <img src="https://img.shields.io/badge/Cucumber-BDD-23D96C?logo=cucumber" />
+  <img src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions" />
+</p>
 
-### Technology Stack
+---
 
-- Playwright
-- Cucumber / Gherkin
-- TypeScript
-- Node.js
-- npm
-- Allure Reporting
-- HTML Reporting
-- GitHub Actions
+## 📌 Overview
 
-### Architecture
+**PlaywrightCucumber** is a reusable enterprise automation
+framework built using Playwright, TypeScript and Cucumber.
 
-The framework supports two execution approaches:
+### ✨ Key Features
 
-1. BDD automation using Cucumber and Playwright.
-2. Code-first automation using Playwright Test.
+- UI and API automation
+- BDD using Cucumber and Gherkin
+- Page Object Model
+- Multiple environment support
+- Parallel execution
+- Allure and HTML reporting
+- GitHub Actions CI/CD
 
-Both approaches share reusable framework services.
+---
+
+## 🏗️ Project Architecture
+
+<details>
+<summary><strong>Click to expand folder structure</strong></summary>
+
+```text
+PlaywrightCucumber/
+├── .github/
+│   └── workflows/
+├── config/
+│   ├── environments/
+│   │   ├── qa.env
+│   │   ├── staging.env
+│   │   └── production.env
+│   ├── environment.config.ts
+│   └── environment.types.ts
+├── src/
+│   ├── core/
+│   ├── pages/
+│   ├── components/
+│   ├── api/
+│   ├── fixtures/
+│   ├── data/
+│   └── utils/
+├── tests/
+│   ├── bdd/
+│   ├── ui/
+│   └── api/
+├── docs/
+├── reports/
+├── package.json
+├── playwright.config.ts
+├── cucumber.js
+└── README.md
+```
+
+</details>
+
+---
+
+## 🚀 Installation
 
 ### Prerequisites
 
 - Node.js 22+
 - npm
 - Git
-- Visual Studio Code (recommended)
 
-### Installation
+### Clone Repository
 
 ```bash
 git clone <your-repository-url>
 cd PlaywrightCucumber
+```
 
+### Install Dependencies
+
+```bash
 npm install
 npx playwright install
 ```
 
-### Configuration
+---
 
-Copy `.env.example` to `.env`.
+## ⚙️ Environment Configuration
 
-Configure:
+| Environment | Configuration File |
+|---|---|
+| QA | `config/environments/qa.env` |
+| Staging | `config/environments/staging.env` |
+| Production | `config/environments/production.env` |
+
+### Example Configuration
 
 ```dotenv
 ENV=qa
-BASE_URL=https://your-application-url
-API_BASE_URL=https://your-api-url
+BASE_URL=https://your-application.com
+API_BASE_URL=https://your-api.com
 BROWSER=chromium
 HEADLESS=true
+TIMEOUT=30000
 ```
 
-### Execute Tests
-
-Run all Playwright tests:
+### Execute by Environment
 
 ```bash
-npm test
+ENV=qa npm test
+ENV=staging npm test
 ```
 
-Run UI tests:
+---
 
-```bash
-npm run test:ui
-```
+## 🧪 Test Execution
 
-Run API tests:
+| Command | Description |
+|---|---|
+| `npm test` | Run all Playwright tests |
+| `npm run test:ui` | Run UI tests |
+| `npm run test:api` | Run API tests |
+| `npm run bdd` | Run Cucumber tests |
+| `npm run bdd:smoke` | Run smoke tests |
+| `npm run test:headed` | Run headed tests |
+| `npm run typecheck` | TypeScript validation |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format source code |
 
-```bash
-npm run test:api
-```
+---
 
-Run Cucumber tests:
+## 📊 Reporting
 
-```bash
-npm run bdd
-```
+| Report | Location |
+|---|---|
+| Playwright HTML | `reports/playwright/` |
+| Cucumber HTML | `reports/cucumber.html` |
+| Cucumber JSON | `reports/cucumber.json` |
+| Allure | `allure-report/` |
 
-Run smoke tests:
+---
 
-```bash
-npm run bdd:smoke
-```
+## 🔄 CI/CD
 
-Run regression tests:
+GitHub Actions supports:
 
-```bash
-npm run bdd:regression
-```
+- Push triggers
+- Pull request validation
+- Scheduled regression
+- Manual execution
+- Test artifact uploads
 
-Run the UI template:
+Workflow:
 
-```bash
-npm run bdd:ui-template
-```
+` .github/workflows/automation.yml `
 
-Run in headed mode:
+---
 
-```bash
-npm run test:headed
-```
+## 🔐 Security
 
-Validate TypeScript:
+- Never commit credentials.
+- Use environment variables.
+- Store CI secrets in GitHub Actions.
+- Exclude actual environment files from Git.
 
-```bash
-npm run typecheck
-```
+---
 
-Run lint:
+## 🛣️ Roadmap
 
-```bash
-npm run lint
-```
+- [x] Framework architecture
+- [x] UI and API foundation
+- [x] Environment configuration
+- [x] BDD integration
+- [x] CI/CD foundation
+- [ ] Database integration
+- [ ] Accessibility testing
+- [ ] Visual regression
+- [ ] Docker support
+- [ ] Advanced reporting
 
-### Reporting
+---
 
-Playwright HTML:
+## 🤝 Contribution
 
-```bash
-npm run report:playwright
-```
+Contributions are welcome!
 
-Allure:
+1. Fork the repository.
+2. Create a feature branch.
+3. Implement changes.
+4. Add tests.
+5. Submit a pull request.
 
-```bash
-npm run report:allure
-```
+---
 
-Cucumber HTML:
-
-```text
-reports/cucumber.html
-```
-
-Cucumber JSON:
-
-```text
-reports/cucumber.json
-```
-
-### Adding a New UI Test
-
-1. Create a Gherkin feature or Playwright spec.
-2. Create a Page Object.
-3. Add reusable locators and actions.
-4. Create step definitions if using BDD.
-5. Add test data.
-6. Assign appropriate tags.
-7. Execute and review the reports.
-
-### Design Principles
-
-- Single responsibility
-- Reusability
-- Separation of concerns
-- Maintainability
-- Configuration-driven execution
-- Independent test scenarios
-- No hardcoded credentials
-- Explicit and meaningful assertions
-
-### Important
-
-This repository contains automation infrastructure,
-not a demo application.
-
-Configure your own application and API endpoints
-before creating application-specific tests.
-
-### Contribution
-
-Contributions are welcome.
-
-Please create a feature branch, add appropriate tests,
-validate the changes and submit a pull request.
-
-### License
+## 📄 License
 
 MIT License.
