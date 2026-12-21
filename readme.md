@@ -82,14 +82,138 @@ docs/                       Architecture and lifecycle guides
 
 Avoid changing `package-lock.json` manually and avoid changing generated `reports/`, `test-results/`, or `allure-results/` files.
 
-## 7. Architecture and execution flow
+## 7. Architecture
 
-1. The test command selects a Playwright or Cucumber runner.
-2. `src/config/environment.ts` loads `.env`, then environment defaults from `config/environments/<ENV>.env`.
-3. Playwright creates an isolated browser/page context.
-4. Tests or step definitions perform actions and assertions.
-5. Failures record screenshots, traces, or videos according to `playwright.config.ts`.
-6. HTML, JUnit, JSON, and Allure reports are generated.
+### 7.1 High-level architecture
+
+```mermaid
+flowchart LR
+    DEV[Developer or CI] --> CMD[NPM scripts]
+    CMD --> PW[Playwright Test]
+    CMD --> CU[Cucumber runner]
+
+    PW --> CFG[Environment configuration]
+    CU --> CFG
+
+    CFG --> ENV[qa / staging / production env files]
+    CFG --> SHELL[Shell variables and .env]
+
+    PW --> UIF[UI tests]
+    PW --> APF[API tests]
+    CU --> FEAT[Gherkin features]
+
+    UIF --> PO[Page Objects]
+    FEAT --> STEPS[Step definitions]
+    STEPS --> PO
+    APF --> API[API client]
+    STEPS --> API
+
+    PO --> APP[Application under test]
+    API --> APP
+
+    PW --> REPORTS[Playwright HTML, JUnit, Allure]
+    CU --> CREPORTS[Cucumber HTML, JSON, JUnit, Allure]
+    REPORTS --> ART[Local reports or CI artifacts]
+    CREPORTS --> ART
+```
+
+The framework has two supported entry paths. Native Playwright tests provide direct TypeScript control for UI and API automation. Cucumber features provide business-readable scenarios backed by thin step definitions. Both paths share environment configuration and reusable framework abstractions.
+
+The major architectural boundaries are:
+
+| Boundary                | Responsibility                                                 | Location                                                                               |
+| ----------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Entry and orchestration | Selects suites, browsers, tags, workers, and reporters         | `package.json`, `playwright.config.ts`, `cucumber.js`, `.github/workflows/ci.yml`      |
+| Configuration           | Normalizes environment variables and validates runtime values  | `src/config/environment.ts`, `config/environment.type.ts`, `config/environments/*.env` |
+| UI behavior             | Encapsulates page and component interactions                   | `src/pages/`, `src/components/`                                                        |
+| API behavior            | Builds and executes API requests                               | `src/api/`                                                                             |
+| Shared setup            | Provides reusable fixtures, lifecycle hooks, logging, and data | `src/fixtures/`, `src/core/`, `src/utils/`, `src/data/`                                |
+| Executable tests        | Defines native scenarios and Gherkin behavior                  | `tests/ui/`, `tests/api/`, `tests/bdd/`                                                |
+| Evidence                | Produces reports and failure artifacts                         | `reports/`, `test-results/`, `allure-results/`                                         |
+
+### 7.2 Low-level architecture
+
+#### Native Playwright flow
+
+```mermaid
+sequenceDiagram
+    participant Script as npm script
+    participant Config as Playwright config
+    participant Env as Environment loader
+    participant Browser as Playwright browser
+    participant Test as Spec / fixture
+    participant Sut as System under test
+    participant Report as Reporter and artifacts
+
+    Script->>Config: Start Playwright
+    Config->>Env: Read normalized environment
+    Env-->>Config: EnvironmentConfig
+    Config->>Browser: Launch selected project
+    Browser->>Test: Create isolated page or API request context
+    Test->>Sut: Perform UI/API actions
+    Sut-->>Test: Page or HTTP response
+    Test->>Test: Assert behavior
+    Test-->>Browser: Failure or success
+    Browser-->>Report: Screenshots, trace, video, JSON/JUnit/HTML/Allure data
+```
+
+Native execution uses `playwright.config.ts` to apply:
+
+- `testDir: ./tests`
+- full parallelism
+- CI retries of two and two workers
+- local retries/workers from `EnvironmentConfig`
+- the selected Chromium, Firefox, or WebKit project
+- failure-only screenshots, traces, and videos
+- list, JUnit, HTML, and Allure reporters
+
+#### Cucumber flow
+
+```mermaid
+sequenceDiagram
+    participant CLI as cucumber-js
+    participant Feature as .feature
+    participant World as CustomWorld
+    participant Hooks as Cucumber hooks
+    participant Steps as Step definitions
+    participant Frame as Page/API abstractions
+    participant Sut as System under test
+
+    CLI->>Feature: Discover scenarios
+    Feature->>CLI: Apply tags and scenario
+    CLI->>Hooks: BeforeAll launch browser
+    CLI->>World: Create world per scenario
+    CLI->>Hooks: Before create page and API context
+    Feature->>Steps: Match Gherkin step
+    Steps->>Frame: Call page or API behavior
+    Frame->>Sut: Perform action
+    Sut-->>Steps: Response or UI state
+    Steps->>Steps: Assert scenario outcome
+    Hooks-->>CLI: Attach failure screenshot and dispose resources
+    CLI->>Hooks: AfterAll close browser
+```
+
+The Cucumber world owns the scenario-level `Page`, `BrowserContext`, and `APIRequestContext`. `BeforeAll` starts one browser shared by the run, while `Before` and `After` isolate each scenario. `After` attaches a screenshot for failed scenarios and closes scenario resources; `AfterAll` closes the browser.
+
+### 7.3 Framework design
+
+The framework follows a layered test design:
+
+1. **Configuration layer** converts environment inputs into an immutable, typed configuration object.
+2. **Execution layer** owns runner lifecycle and reporting.
+3. **Reusable behavior layer** contains base pages, API helpers, fixtures, logger utilities, and static data.
+4. **Scenario layer** contains test intent and assertions.
+5. **Evidence layer** captures pass/fail data and artifacts.
+
+Design rules:
+
+- A test or scenario expresses user or system behavior; setup belongs in fixtures or hooks.
+- A page object exposes application behavior and stable locators, not assertions about a scenario.
+- A step definition remains thin and delegates UI/API work.
+- Static test data belongs in `src/data/`; environment-specific values belong in environment configuration.
+- Assertions belong in test or step code. Shared helpers may expose response-status assertions, but should not hide scenario intent.
+- Browser and API resources are created per test/scenario and closed deterministically.
+- New suites should reuse existing npm scripts, configuration, tagging, and reporting conventions.
 
 ## 8. Configuration setup
 
@@ -380,3 +504,218 @@ npm run ci
 **Where are reports?** Under `reports/`, `test-results/`, and `allure-results/`.
 
 **How do I add a feature branch?** Use `git switch -c feature/descriptive-name`.
+
+## 23. Architecture Decision Records
+
+Architecture Decision Records capture the decisions that shape framework behavior. They describe the accepted approach and its consequences; proposed changes should add a new ADR or update the relevant record.
+
+### ADR-001: Support both native Playwright and Cucumber
+
+- **Status:** Accepted
+- **Decision:** Keep Playwright Test under `tests/ui/` and `tests/api/`, and Gherkin/Cucumber under `tests/bdd/`.
+- **Context:** Some teams require rapid TypeScript API/UI coverage, while others need business-readable acceptance scenarios.
+- **Consequences:** The repository maintains two test entry paths. Both share environment configuration and Playwright lifecycle primitives, but duplicate setup must be minimized.
+- **Review trigger:** Introduce a unified runner only if runner-specific gaps can be removed without degrading test readability or maintainability.
+
+### ADR-002: Centralize environment normalization
+
+- **Status:** Accepted
+- **Decision:** Load configuration through `src/config/environment.ts` and expose the typed `EnvironmentConfig` from `config/environment.type.ts`.
+- **Precedence:** process environment and shell variables, then `.env`, then `config/environments/<ENV>.env`, then documented in-code defaults.
+- **Context:** Native and Cucumber runners must receive identical environment values.
+- **Consequences:** Invalid browser names and invalid/zero numeric values fail fast. Shell configuration remains suitable for local and CI overrides.
+- **Review trigger:** Adopt a secret manager or remote configuration service when environments require secrets or values that cannot safely use `.env` or GitHub Actions inputs.
+
+### ADR-003: Use isolated browser contexts
+
+- **Status:** Accepted
+- **Decision:** Use Playwright fixtures and Cucumber `Before`/`After` hooks to isolate scenario state.
+- **Context:** Shared browser state creates order dependencies and makes parallel failures difficult to diagnose.
+- **Consequences:** Local storage, cookies, and page state do not cross scenarios. Each scenario pays context startup and cleanup cost.
+- **Review trigger:** Share state only if it is deliberately immutable or if an explicit session-fixture pattern is introduced and justified.
+
+### ADR-004: Keep Page Objects and step definitions thin
+
+- **Status:** Accepted
+- **Decision:** Page Objects own UI locators and reusable behavior; step definitions translate Gherkin intent into framework calls; tests own scenario assertions.
+- **Context:** Large step methods and assertion-heavy page objects couple behavior to a runner and reduce reuse.
+- **Consequences:** Additional abstraction files may be needed, but test intent becomes easier to read and reuse.
+- **Review trigger:** Extract component objects or application services when repeated behavior crosses several page objects.
+
+### ADR-005: Preserve local and CI failure evidence
+
+- **Status:** Accepted
+- **Decision:** Generate HTML/JUnit/Allure evidence and retain Playwright traces, screenshots, and videos on failure.
+- **Context:** CI and local debugging need actionable output without storing evidence for every successful run.
+- **Consequences:** CI uploads reports even when tests fail. Retention and storage usage must be reviewed periodically.
+- **Review trigger:** Change storage or retention when repository or CI limits are exceeded or compliance requirements are introduced.
+
+## 24. Trade-off analysis
+
+| Choice                                                    | Benefit                                                     | Cost or risk                                                 | Mitigation                                                                                |
+| --------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Dual Playwright/Cucumber entry points                     | Supports fast technical tests and readable acceptance tests | More concepts, configuration, and runner-specific knowledge  | Share environment/configuration; keep step definitions thin; document each boundary       |
+| Parallel native Playwright tests                          | Shorter feedback for independent tests                      | Higher resource use and more possible environment contention | Fully isolate state, limit CI workers, and use deterministic test data                    |
+| Cucumber browser shared via `BeforeAll`                   | Reduces browser startup cost                                | Incorrect cleanup or shared state can leak across scenarios  | Create one context/page/API context per scenario and close it in `After`                  |
+| Failure-only artifacts                                    | Keeps evidence focused and storage manageable               | No successful-run trace for a later regression               | Preserve reports and add explicit artifact capture only for debugging or high-value flows |
+| Checked-in environment templates                          | Makes environments and defaults discoverable                | Secrets must never be stored in these files                  | Load `.env` and GitHub Actions secrets only; validate and ignore secrets                  |
+| Local retries                                             | Reduces a single transient failure during development       | May hide real instability                                    | Investigate repeated failures; use CI retries only for known infrastructure risk          |
+| Retaining Allure, HTML, JSON, JUnit, and Cucumber outputs | Supports multiple consumers and formats                     | Larger artifact set and more report maintenance              | Upload only `reports/`, `test-results/`, and `allure-results/`; review retention          |
+| Tag-based smoke/regression suites                         | Provides predictable fast and broad execution modes         | Tags can drift or become meaningless                         | Tag smoke scenarios selectively; review suite composition during maintenance              |
+
+Recommended default: optimize for fast, deterministic local feedback and stable CI smoke coverage first. Broaden browser, regression, and environment matrix only when application and infrastructure capacity justify it.
+
+## 25. Execution strategy
+
+### 25.1 Local validation tiers
+
+Run the smallest relevant tier before committing:
+
+```bash
+# Static validation
+npm run format:check
+npm run typecheck
+npm run lint
+
+# Fast public smoke suite
+npm run ci
+
+# Relevant native suite
+npm run test:smoke
+npm run test:ui
+npm run test:api
+
+# Relevant Cucumber suite
+npm run bdd:smoke
+npm run bdd:regression
+```
+
+Use a focused Playwright or Cucumber invocation while developing:
+
+```bash
+npx playwright test tests/ui/example.spec.ts --workers=1
+npx playwright test -g "Playwright is configured"
+npx cucumber-js tests/bdd/features/api.feature --tags @smoke
+```
+
+### 25.2 Suite classification
+
+- `@smoke`: critical, fast, low-dependency behavior that provides a reliable merge gate.
+- `@regression`: broader coverage for functional validation and release runs.
+- `@template`: examples or placeholders excluded by the default Cucumber configuration.
+- Untagged native tests: valid targeted coverage but not automatically part of a smoke/regression suite.
+
+Native smoke/regression behavior is selected from test title tags. Cucumber behavior is selected from feature or scenario tags.
+
+### 25.3 CI execution
+
+The CI workflow on `main`, `develop`, pull requests, scheduled runs, and manual dispatch:
+
+1. Checks out the repository.
+2. Uses Node.js 22 and npm dependency caching.
+3. Runs `npm ci`.
+4. Installs the selected Playwright browser and system dependencies.
+5. Runs TypeScript and ESLint validation.
+6. Runs smoke, regression, or all suites based on workflow input.
+7. Uploads reports and failure evidence even after failure.
+
+Default push, pull request, and scheduled runs use QA, Chromium, and smoke. Manual runs can select QA, staging, or production and Chromium, Firefox, or WebKit.
+
+CI configuration must remain aligned with package scripts. Workflow changes should include corresponding `package.json` scripts and README updates.
+
+## 26. Coding standards
+
+### 26.1 TypeScript and style
+
+- Enable strict TypeScript and use explicit exported types.
+- Format with Prettier and enforce lint with ESLint.
+- Keep modules small and match existing naming and folder conventions.
+- Prefer `async`/`await` and explicit `Promise<T>` return types for asynchronous methods.
+- Do not disable strict checks or add broad casts to bypass a type error.
+
+### 26.2 Locators and assertions
+
+- Prefer Playwright roles and labels, for example `getByRole` and `getByLabel`.
+- Prefer visible text and stable accessible names for user-facing controls.
+- Avoid CSS selectors tied to generated classes or DOM layout.
+- Keep assertions close to scenario intent.
+- Use `expect` for Playwright assertions and Cucumber step assertions.
+
+### 26.3 Test independence
+
+- Do not depend on test order or shared mutable state.
+- Create unique test data and clean up created resources.
+- Close browsers, contexts, API request contexts, and files.
+- Reuse fixtures and helpers rather than duplicating setup.
+- Keep BDD scenario state in `CustomWorld` or hooks.
+- Tag smoke and regression behavior intentionally.
+
+### 26.4 Security
+
+- Never commit credentials, tokens, cookies, or private keys.
+- Do not log secret values or environment dumps.
+- Reference CI secrets using GitHub Actions secret inputs.
+- Keep `.env` local and ignored.
+- Use production credentials only when the test is deliberately authorized and scoped.
+
+### 26.5 Change expectations
+
+Before opening a pull request:
+
+```bash
+npm run format:check
+npm run typecheck
+npm run lint
+npm test
+npm run bdd
+```
+
+Repository convention also requires the relevant focused suite when `npm test` or `npm run bdd` is expensive or credential-dependent. Report external, network, browser, or credential failures explicitly.
+
+## 27. Maintenance strategy
+
+### 27.1 Routine maintenance
+
+- Review failed tests promptly and distinguish application defects, environment failures, test defects, and infrastructure incidents.
+- Remove or repair retries that consistently fail only at one level.
+- Review smoke suites quarterly or when critical user journeys change.
+- Review BDD tags and remove obsolete `@template` placeholders.
+- Remove abandoned test data and generated artifacts from source control.
+- Keep Node.js, Playwright, Cucumber, ESLint, Prettier, and GitHub Actions versions updated through validated dependency changes.
+- Use `npm ci` for CI and clean checkouts; change `package-lock.json` only through npm dependency operations.
+
+### 27.2 Dependency updates
+
+1. Update dependencies in a focused branch.
+2. Run `npm run format:check`, `npm run typecheck`, and `npm run lint`.
+3. Run smoke Playwright and Cucumber suites.
+4. Run supported browser suites when Playwright or browser behavior changes.
+5. Inspect reporter compatibility and generated output paths.
+6. Update README, scripts, or CI whenever commands or configuration change.
+
+### 27.3 Browser and environment health
+
+- Keep browser binaries aligned with the Playwright package.
+- Test Chromium by default; add Firefox and WebKit when feature or cross-browser requirements justify it.
+- Review environment templates for drift.
+- Keep shell variables first in local debugging and CI overrides.
+- Treat API availability and application availability as separate diagnostics.
+
+### 27.4 Reporting maintenance
+
+- Keep generated reports out of source control and do not edit them manually.
+- Use the CI uploaded artifacts for test evidence.
+- Review the 14-day artifact retention setting when compliance or debugging requirements change.
+- Remove stale Allure, Playwright, or Cucumber output before a clean local run with `npm run clean` when needed.
+
+### 27.5 Framework extension checklist
+
+Before adding a new framework capability:
+
+- Confirm it belongs in `src/core/`, `src/pages/`, `src/api/`, `src/fixtures/`, `src/data/`, or `src/utils/`.
+- Add strict TypeScript types.
+- Reuse existing configuration and logging patterns.
+- Add focused tests or executable examples.
+- Add or update npm scripts when it becomes a supported workflow.
+- Update CI only after the script is executable locally.
+- Document changed setup, environment variables, reports, or maintenance steps in this README.
