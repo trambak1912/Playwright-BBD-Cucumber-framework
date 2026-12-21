@@ -7,7 +7,7 @@ test.describe('Application UI template', () => {
     'Configure BASE_URL before running application UI tests',
   );
 
-  test('application home page loads', async ({ page }) => {
+  test('application home page loads @regression', async ({ page }) => {
     await page.goto('/');
 
     await expect(page).toHaveURL(/https?:\/\//);

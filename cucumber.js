@@ -8,8 +8,9 @@ module.exports = {
     ],
     format: [
       'progress',
-      'html:reports/cucumber.html',
-      'json:reports/cucumber.json',
+      'html:reports/cucumber/report.html',
+      'json:reports/cucumber/report.json',
+      'junit:reports/cucumber/junit.xml',
       'allure-cucumberjs/reporter',
     ],
     formatOptions: {

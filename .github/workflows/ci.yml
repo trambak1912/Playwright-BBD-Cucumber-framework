@@ -2,30 +2,85 @@ name: CI
 
 on:
   push:
+    branches: [main, develop]
   pull_request:
+    branches: [main, develop]
   schedule:
     - cron: '0 2 * * *'
   workflow_dispatch:
+    inputs:
+      environment:
+        description: Test environment
+        required: true
+        default: qa
+        type: choice
+        options: [qa, staging, production]
+      browser:
+        description: Browser
+        required: true
+        default: chromium
+        type: choice
+        options: [chromium, firefox, webkit]
+      suite:
+        description: Test suite
+        required: true
+        default: smoke
+        type: choice
+        options: [smoke, regression, all]
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
+    env:
+      ENV: ${{ inputs.environment || 'qa' }}
+      BROWSER: ${{ inputs.browser || 'chromium' }}
+      HEADLESS: 'true'
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps
-      - run: npm run test:ui
-      - run: npm run test:api
-      - run: npm run test:bdd
-      - uses: actions/upload-artifact@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps "${BROWSER}"
+
+      - name: Validate TypeScript
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run smoke suite
+        if: ${{ (inputs.suite || 'smoke') == 'smoke' }}
+        run: npm run ci
+
+      - name: Run regression suite
+        if: ${{ inputs.suite == 'regression' }}
+        run: npm run test:regression && npm run bdd:regression
+
+      - name: Run all suites
+        if: ${{ inputs.suite == 'all' }}
+        run: npm test && npm run bdd
+
+      - name: Upload test reports
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: test-reports
-          path: reports/
+          name: test-reports-${{ env.ENV }}-${{ env.BROWSER }}
+          path: |
+            reports/
+            allure-results/
+            test-results/
           if-no-files-found: ignore
+          retention-days: 14

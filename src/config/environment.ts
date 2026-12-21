@@ -1,33 +1,44 @@
 import dotenv from 'dotenv';
+import path from 'path';
+import type { EnvironmentConfig } from '../../config/environment.type';
 
-const shellEnvironment = { ...process.env };
 dotenv.config();
-const environmentName = shellEnvironment.ENV ?? process.env.ENV ?? 'qa';
+const environmentName = process.env.ENV?.trim() || 'qa';
 dotenv.config({
-  path: `config/environments/${environmentName}.env`,
-  override: true,
+  path: path.resolve(
+    process.cwd(),
+    'config',
+    'environments',
+    `${environmentName}.env`,
+  ),
 });
 
-for (const [key, value] of Object.entries(shellEnvironment)) {
-  process.env[key] = value;
+function positiveInteger(name: string, fallback: number): number {
+  const value = Number(process.env[name] ?? fallback);
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${name} must be a non-negative integer`);
+  }
+  return value;
 }
 
-export const environment = {
-  name: process.env.ENV ?? 'qa',
-  baseUrl: process.env.BASE_URL ?? '',
-  apiBaseUrl: process.env.API_BASE_URL ?? 'https://httpbin.org',
-  browser: process.env.BROWSER ?? 'chromium',
+const browser = process.env.BROWSER ?? 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(browser)) {
+  throw new Error(`Unsupported browser: ${browser}`);
+}
+
+const timeout = positiveInteger('TIMEOUT', 30000);
+if (timeout === 0) {
+  throw new Error('TIMEOUT must be greater than zero');
+}
+
+export const environment: EnvironmentConfig = {
+  name: environmentName,
+  baseUrl: process.env.BASE_URL?.trim() ?? '',
+  apiBaseUrl: process.env.API_BASE_URL?.trim() ?? 'https://httpbin.org',
+  browser: browser as EnvironmentConfig['browser'],
   headless: process.env.HEADLESS !== 'false',
-  timeout: Number(process.env.TIMEOUT ?? 30000),
-  actionTimeout: Number(process.env.ACTION_TIMEOUT ?? 10000),
-  retries: Number(process.env.RETRIES ?? 1),
-  workers: Number(process.env.WORKERS ?? 4),
+  timeout,
+  actionTimeout: positiveInteger('ACTION_TIMEOUT', 10000) || 10000,
+  retries: positiveInteger('RETRIES', 1),
+  workers: positiveInteger('WORKERS', 4) || 1,
 };
-
-if (!['chromium', 'firefox', 'webkit'].includes(environment.browser)) {
-  throw new Error(`Unsupported browser: ${environment.browser}`);
-}
-
-if (!Number.isFinite(environment.timeout) || environment.timeout <= 0) {
-  throw new Error('TIMEOUT must be a positive number');
-}

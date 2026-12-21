@@ -1,8 +1,4 @@
-
-import {
-  Given,
-  Then
-} from '@cucumber/cucumber';
+import { Given, Then } from '@cucumber/cucumber';
 
 import { expect } from '@playwright/test';
 import { environment } from '../../../src/config/environment';
@@ -16,12 +12,12 @@ Given(
     }
 
     await this.page.goto(environment.baseUrl);
-  }
+  },
 );
 
 Then(
   'the application page should load successfully',
   async function (this: CustomWorld) {
     await expect(this.page).toHaveURL(/https?:\/\//);
-  }
+  },
 );

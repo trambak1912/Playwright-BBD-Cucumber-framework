@@ -1,5 +1,5 @@
 
-@ui @template
+@ui @template @regression
 Feature: Application home page
 
   Scenario: Verify application home page loads

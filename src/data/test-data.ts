@@ -1,6 +1,6 @@
 export const testUsers = {
   standard: {
     email: 'test@example.com',
-    password: 'change-me',
+    password: process.env.TEST_USER_PASSWORD ?? '',
   },
 };

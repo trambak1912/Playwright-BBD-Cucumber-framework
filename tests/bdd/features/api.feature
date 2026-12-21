@@ -1,5 +1,5 @@
 
-@api @smoke
+@api @smoke @regression
 Feature: API request validation
 
   Scenario: Verify GET request returns a successful response

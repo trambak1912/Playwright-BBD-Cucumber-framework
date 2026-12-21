@@ -17,6 +17,12 @@ export default defineConfig({
   reporter: [
     ['list'],
     [
+      'junit',
+      {
+        outputFile: 'reports/playwright/junit.xml',
+      },
+    ],
+    [
       'html',
       {
         outputFolder: 'reports/playwright',
@@ -41,17 +47,10 @@ export default defineConfig({
   },
 
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-    // {
-    //   name: 'firefox',
-    //   use: { ...devices['Desktop Firefox'] }
-    // },
-    // {
-    //   name: 'webkit',
-    //   use: { ...devices['Desktop Safari'] }
-    // }
+    environment.browser === 'chromium'
+      ? { name: 'chromium', use: { ...devices['Desktop Chrome'] } }
+      : environment.browser === 'firefox'
+        ? { name: 'firefox', use: { ...devices['Desktop Firefox'] } }
+        : { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
 });
