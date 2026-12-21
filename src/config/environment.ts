@@ -1,7 +1,8 @@
-
 import dotenv from 'dotenv';
 
 dotenv.config();
+const environmentName = process.env.ENV ?? 'qa';
+dotenv.config({ path: `config/environments/${environmentName}.env` });
 
 export const environment = {
   name: process.env.ENV ?? 'qa',
@@ -12,7 +13,7 @@ export const environment = {
   timeout: Number(process.env.TIMEOUT ?? 30000),
   actionTimeout: Number(process.env.ACTION_TIMEOUT ?? 10000),
   retries: Number(process.env.RETRIES ?? 1),
-  workers: Number(process.env.WORKERS ?? 4)
+  workers: Number(process.env.WORKERS ?? 4),
 };
 
 if (!['chromium', 'firefox', 'webkit'].includes(environment.browser)) {

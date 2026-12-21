@@ -1,4 +1,3 @@
-
 const tseslint = require('typescript-eslint');
 
 module.exports = tseslint.config(
@@ -9,16 +8,11 @@ module.exports = tseslint.config(
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_' }
-      ]
-    }
+        { argsIgnorePattern: '^_' },
+      ],
+    },
   },
   {
-    ignores: [
-      'node_modules/**',
-      'dist/**',
-      'reports/**',
-      'allure-results/**'
-    ]
-  }
+    ignores: ['node_modules/**', 'dist/**', 'reports/**', 'allure-results/**'],
+  },
 );

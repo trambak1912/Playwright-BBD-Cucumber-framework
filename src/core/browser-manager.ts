@@ -1,4 +1,3 @@
-
 import { Page, Locator, expect } from '@playwright/test';
 
 export abstract class BasePage {

@@ -17,3 +17,9 @@ allure-report/
 .DS_Store
 .vscode/
 .idea/
+
+config/environments/*.env
+!config/environments/*.example.env
+.env
+.env.*
+!.env.example

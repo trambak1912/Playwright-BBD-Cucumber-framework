@@ -1,19 +1,6 @@
+import { BeforeAll, AfterAll, Before, After, Status } from '@cucumber/cucumber';
 
-import {
-  BeforeAll,
-  AfterAll,
-  Before,
-  After,
-  Status
-} from '@cucumber/cucumber';
-
-import {
-  chromium,
-  firefox,
-  webkit,
-  Browser,
-  request
-} from 'playwright';
+import { chromium, firefox, webkit, Browser, request } from 'playwright';
 
 import { environment } from '../../../src/config/environment';
 import { CustomWorld } from './world';
@@ -23,9 +10,9 @@ let browser: Browser;
 
 BeforeAll(async function () {
   const browsers = { chromium, firefox, webkit };
-  browser = await browsers[
-    environment.browser as keyof typeof browsers
-  ].launch({ headless: environment.headless });
+  browser = await browsers[environment.browser as keyof typeof browsers].launch(
+    { headless: environment.headless },
+  );
 
   Logger.info(`Started ${environment.browser}`);
 });
@@ -39,9 +26,9 @@ Before(async function (this: CustomWorld) {
   this.api = await request.newContext({
     baseURL: environment.apiBaseUrl,
     extraHTTPHeaders: {
-      Accept: 'application/json'
+      Accept: 'application/json',
     },
-    timeout: environment.timeout
+    timeout: environment.timeout,
   });
 });
 

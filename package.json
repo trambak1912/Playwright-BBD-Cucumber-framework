@@ -1,4 +1,3 @@
-
 {
   "name": "playwright-cucumber",
   "version": "1.0.0",
@@ -20,7 +19,12 @@
     "test:debug": "playwright test --debug",
     "report:playwright": "playwright show-report",
     "report:allure": "allure generate allure-results --clean -o allure-report && allure open allure-report",
-    "ci": "npm run typecheck && npm run lint && npm run test"
+    "ci": "npm run typecheck && npm run lint && npm run test",
+    "test:qa": "cross-env ENV=qa playwright test",
+    "test:staging": "cross-env ENV=staging playwright test",
+    "test:production": "cross-env ENV=production playwright test",
+    "bdd:qa": "cross-env ENV=qa cucumber-js",
+    "bdd:staging": "cross-env ENV=staging cucumber-js"
   },
   "devDependencies": {
     "@cucumber/cucumber": "^12.0.0",
@@ -28,6 +32,7 @@
     "@types/node": "^24.0.0",
     "allure-cucumberjs": "^3.0.0",
     "allure-playwright": "^3.16.0",
+    "cross-env": "^10.1.0",
     "dotenv": "^16.6.0",
     "eslint": "^9.0.0",
     "prettier": "^3.0.0",

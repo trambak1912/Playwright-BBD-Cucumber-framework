@@ -1,9 +1,4 @@
-
-import {
-  APIRequestContext,
-  APIResponse,
-  expect
-} from '@playwright/test';
+import { APIRequestContext, APIResponse, expect } from '@playwright/test';
 
 export class ApiClient {
   constructor(private readonly request: APIRequestContext) {}
@@ -30,7 +25,7 @@ export class ApiClient {
 
   async expectStatus(
     response: APIResponse,
-    expectedStatus: number
+    expectedStatus: number,
   ): Promise<void> {
     expect(response.status()).toBe(expectedStatus);
   }

@@ -1,9 +1,6 @@
-
 export class Logger {
   private static write(level: string, message: string): void {
-    console.log(
-      `[${new Date().toISOString()}] [${level}] ${message}`
-    );
+    console.log(`[${new Date().toISOString()}] [${level}] ${message}`);
   }
 
   static info(message: string): void {
