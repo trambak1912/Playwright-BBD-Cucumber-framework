@@ -1,6 +1,17 @@
 import dotenv from 'dotenv';
 import path from 'path';
-import { EnvironmentConfig } from './environment.types';
+
+type EnvironmentConfig = {
+  name: string;
+  baseUrl: string;
+  apiBaseUrl: string;
+  browser: 'chromium' | 'firefox' | 'webkit';
+  headless: boolean;
+  timeout: number;
+  actionTimeout: number;
+  retries: number;
+  workers: number;
+};
 
 const environmentName = process.env.ENV ?? 'qa';
 

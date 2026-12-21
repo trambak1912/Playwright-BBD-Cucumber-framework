@@ -1,8 +1,16 @@
 import dotenv from 'dotenv';
 
+const shellEnvironment = { ...process.env };
 dotenv.config();
-const environmentName = process.env.ENV ?? 'qa';
-dotenv.config({ path: `config/environments/${environmentName}.env` });
+const environmentName = shellEnvironment.ENV ?? process.env.ENV ?? 'qa';
+dotenv.config({
+  path: `config/environments/${environmentName}.env`,
+  override: true,
+});
+
+for (const [key, value] of Object.entries(shellEnvironment)) {
+  process.env[key] = value;
+}
 
 export const environment = {
   name: process.env.ENV ?? 'qa',
